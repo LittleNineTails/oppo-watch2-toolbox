@@ -1,0 +1,22 @@
+# Build outputs and historical APKs
+/build/
+/build.stale-*/
+/dist/
+*.apk
+*.idsig
+*.class
+*.flat
+*.jar
+*.log
+
+# Signing material and local toolchains
+/keystore/
+*.keystore
+*.jks
+/.toolchain/
+
+# Local generated files
+*.tmp
+*.bak
+__pycache__/
+*.pyc

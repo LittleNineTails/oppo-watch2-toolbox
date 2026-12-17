@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.watch.nativesettings">
+
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 表盘「心率」小功能（v6.19.65）：TYPE_HEART_RATE 是危险权限，需运行时授予。
+         实测走 `pm grant com.watch.nativesettings android.permission.BODY_SENSORS`。 -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <!-- 表盘「今日步数/卡路里/距离/爬楼」探针（v6.19.73）：走 content://com.heytap.wearable.health.provider。
+         这两条权限由 HeyHealthService 自己声明，protectionLevel = 0x00000000（normal）→ 安装期自动授予，
+         既不需要用户点，也不需要 pm grant。依据：verify\WATCH_DATA_SOURCES.md §3.7。 -->
+    <uses-permission android:name="heytap.wearable.permission.health.PROVIDER" />
+    <uses-permission android:name="heytap.wearable.permission.health.BINDER_PROVIDER" />
+    <!-- 本机 ADB 通道/网络接口检测需要：没有它 Socket 与 getifaddrs 都会被系统拒绝 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- 「保持后台」按钮：申请忽略电池优化，避免系统省电策略杀掉无线通道的前台服务 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 无线通道的 logcat 命令需要（可一次性 pm grant 授权） -->
+    <uses-permission android:name="android.permission.READ_LOGS" />
+    <!-- App 自带无线通道（adb push/pull）需要读写 /sdcard -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <!-- 蓝牙名称修改（v5.4）：BLUETOOTH 读名称 / BLUETOOTH_ADMIN 改名称与开关 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <!-- 刻度尺打点（v6.21.5）：Vibrator API 必须声明该权限，否则静默不振动 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 熄屏显示（v6.19.40）：熄屏后点亮屏幕拉住 AOD 页面必需 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 熄屏显示主路径：服务侧全屏悬浮窗（AodOverlay）。
+         本机 ROM 灭屏时会把活动压住 ~1.85 秒，那段时间会露出表盘；悬浮窗不走活动生命周期，
+         灭屏即可合成，铺好再点屏 —— 既不闪也不用等放行。
+         声明它同时保证重装后 appops 里的授权不会被重置。 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- 手表/触屏均声明为非必需，保证兼容性 -->
+    <uses-feature android:name="android.hardware.type.watch" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:name=".NsxApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+
+        <!-- 图标二：菜单（常用入口 + 浏览全部页面）
+             v4.6：普通入口不再「从最近任务里隐藏」——非桌面模式下它就是一个普通应用，退出即退出 -->
+        <activity
+            android:name=".MenuActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 桌面身份单独放在 activity-alias 上（可被设为默认桌面；真机验证：部分锁死页面需要默认桌面身份）
+             v4.6：只有「以桌面身份」打开时，才隐藏最近任务 + 自动拉回；
+             普通应用入口（上面的 MenuActivity）不受影响。 -->
+        <activity-alias
+            android:name=".HomeAlias"
+            android:targetActivity=".MenuActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 内部：列出 com.android.settings 全部活动 -->
+        <activity
+            android:name=".SettingsBrowserActivity"
+            android:exported="false"
+            android:label="@string/browser_title" />
+
+        <activity
+            android:name=".ThemeActivity"
+            android:exported="false"
+            android:label="@string/theme_title" />
+
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="@string/about_title" />
+
+        <activity
+            android:name=".InfoActivity"
+            android:exported="false"
+            android:label="@string/about_title" />
+
+        <activity
+            android:name=".WifiAdbActivity"
+            android:exported="false"
+            android:label="@string/wifiadb_title" />
+
+        <!-- 充电动画：开关 + 一键授权（无线 ADB）+ 复制 adb 指令 -->
+        <activity
+            android:name=".ChargeActivity"
+            android:exported="false"
+            android:label="@string/charge_title" />
+
+        <!-- 设备蓝牙名称修改 -->
+        <activity
+            android:name=".BluetoothNameActivity"
+            android:exported="false"
+            android:label="@string/bt_title" />
+
+        <activity
+            android:name=".VibActivity"
+            android:exported="false"
+            android:label="@string/set_sec_vib" />
+
+        <activity
+            android:name=".TuneActivity"
+            android:exported="false"
+            android:label="@string/ab_soft_title" />
+
+        <activity
+            android:name=".CurveActivity"
+            android:exported="false"
+            android:label="@string/ab_curve_title" />
+
+        <activity
+            android:name=".SunActivity"
+            android:exported="false"
+            android:label="@string/ab_sun_title" />
+
+        <activity
+            android:name=".FloorActivity"
+            android:exported="false"
+            android:label="@string/ab_floor_title" />
+
+        <activity
+            android:name=".LadderActivity"
+            android:exported="false"
+            android:label="@string/ab_ladder_gear_title" />
+
+        <activity
+            android:name=".AodSettingsActivity"
+            android:exported="true"
+            android:label="@string/tile_aod" />
+
+        <!-- v6.19.44：选择「合成表盘」（读表盘素材实时画指针，不用 adb） -->
+        <activity
+            android:name=".AodFaceActivity"
+            android:exported="true"
+            android:label="@string/aod_art" />
+
+        <!-- v6.19.78：AOD 设置页重构成「三大类 + 二级菜单」，下面 6 个是新的二级页。
+             全部 exported=false：只在应用内部互相跳转（顶层页 AodSettingsActivity 已导出为入口）。 -->
+        <activity
+            android:name=".AodFollowActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_follow" />
+
+        <activity
+            android:name=".AodPicActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_pic" />
+
+        <activity
+            android:name=".AodTplActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_tpl" />
+
+        <activity
+            android:name=".AodDisplayActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_display" />
+
+        <activity
+            android:name=".AodSceneActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_scene" />
+
+        <activity
+            android:name=".AodDataActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_data" />
+
+        <!-- v6.19.79：二级页「通知」—— 通知后自动回 AOD（8 个 aodn_* 开关）。
+             与上面 6 个二级页同样 exported=false：只在应用内部互相跳转。 -->
+        <activity
+            android:name=".AodNotifyActivity"
+            android:exported="false"
+            android:label="@string/aod_cat_notify" />
+
+        <!-- v6.19.65：旧的 AodViewActivity / AodService 已退役（代码删除，见 snapshots\retired-12h-aod）。
+             它们用的半透明主题 + turnScreenOn 正是「先亮一下表盘再进 AOD」的来源，已由新引擎取代。 -->
+
+        <!-- 熄屏显示（AOD）引擎 —— 重写版，行为对齐「艾凡熄屏」。
+             launchMode=singleInstance：熄屏/捂屏会反复 startActivity，复用同一实例走 onNewIntent
+             重新点亮 + 重播渐变（艾凡同样是 singleInstance）。
+             turnScreenOn + showOnLockScreen：与艾凡实测清单逐条一致（反解 PalmAod APK 确认）。
+             **不设 taskAffinity**：艾凡也没设；多一个独立任务亲和会引入任务切换。
+             theme 用自定义 AodTheme —— 不透明纯黑（防闪表盘）+ 窗口动画全关（防切换过场）。 -->
+        <activity
+            android:name=".AodScreenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showOnLockScreen="true"
+            android:turnScreenOn="true"
+            android:theme="@style/AodTheme" />
+
+        <service
+            android:name=".AodEngineService"
+            android:exported="false" />
+
+        <!-- 原生设置面板（长按首页「原生设置」板块进入） -->
+        <activity
+            android:name=".NativeSettingsActivity"
+            android:exported="false"
+            android:label="@string/native_panel_title" />
+
+        <!-- 开机自愈：启用过无线 ADB 时，开机后自动重建（端口属性重启即失效） -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- App 自带无线通道：真 adbd 未监听时由应用自己监听 5555（精简 adb 服务端） -->
+        <service
+            android:name=".MiniAdbService"
+            android:exported="false" />
+
+        <!-- 通知里的按钮（开机提示「立即启动 / 不再提示」、通道通知「停止通道」）；
+             只接收本应用自己发出的显式广播（exported=false）。 -->
+        <receiver
+            android:name=".NsxNotifyReceiver"
+            android:exported="false" />
+
+        <!-- v7.0：应用管理 / 内置路径选择器 -->
+        <activity
+            android:name=".AppManagerActivity"
+            android:exported="false"
+            android:label="@string/tile_apps" />
+        <activity
+            android:name=".FilePickerActivity"
+            android:exported="false"
+            android:label="@string/picker_title" />
+
+        <!-- v6.0：自动亮度 / 设置（后台保活） -->
+        <activity
+            android:name=".AutoBrightActivity"
+            android:exported="false"
+            android:label="@string/tile_ab" />
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/tile_settings" />
+
+        <service
+            android:name=".AutoBrightService"
+            android:exported="false" />
+        <service
+            android:name=".KeepAliveService"
+            android:exported="false" />
+
+        <!-- 通知转发（v6.19.80）：读取"哪个应用发了什么通知"。
+             授权入口是系统「通知使用权」（android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS），
+             一次授权永久有效。本应用另持 WRITE_SECURE_SETTINGS，所以还有一条零点击的路：
+             直接把本组件追加进 secure 键 enabled_notification_listeners（**只追加不覆盖**，
+             写完复读自检，见 NfPolicy.grantAuto / appendOnlyOk）。
+             安全边界：这个 service 只读通知，绝不 cancelNotification / snoozeNotification，
+             也不做手势或坐标点击。 -->
+        <service
+            android:name=".NsxNotificationService"
+            android:exported="true"
+            android:label="@string/nf_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 保活用无障碍服务（不读取屏幕内容） -->
+        <service
+            android:name=".NsxAccessibilityService"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service" />
+        </service>
+
+        <!-- 保活用设备管理器（不申请敏感策略） -->
+        <receiver
+            android:name=".NsxDeviceAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 把 /app 目录里的 APK 交给系统安装器（避免 FileUriExposedException） -->
+        <provider
+            android:name=".NsxFileProvider"
+            android:authorities="com.watch.nativesettings.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- 快捷方式钉扎请求处理（系统要求桌面具备该组件才能钉扎/启动快捷方式） -->
+        <receiver
+            android:name=".PinConfirmReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".PinConfirmActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

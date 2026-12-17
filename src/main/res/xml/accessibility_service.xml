@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 保活用无障碍服务 + v6.19.45「跟随表盘」：
+     typeWindowContentChanged 用于感知表盘选择器里当前浏览的表盘名（仅比对已知表盘名）。
+
+     ⚠ v6.19.99 移除了 android:canTakeScreenshot —— 本机实测：
+       即使 xml 里配了 true，系统的 dumpsys accessibility 仍只给 capabilities=1
+       （CAN_RETRIEVE_WINDOW_CONTENT），拿不到 CAN_TAKE_SCREENSHOT(0x40)，
+       与这台固件砍掉 MediaProjection 属同一类阉割。
+       代价是每次装机都要用户重新关/开一次无障碍授权，收益为 0 ⇒ 摘掉。
+       FaceArt.canShot() 与 NsxAccessibilityService 的截图链路保留（自检 false ⇒ 静默跳过），
+       将来换到支持该能力的 ROM 会自动可用。 -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/access_desc"
+    android:notificationTimeout="100" />

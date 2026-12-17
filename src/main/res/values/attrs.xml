@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图标视图：Material Icons 字体图标 + 彩色圆角底 -->
+    <declare-styleable name="IconView">
+        <attr name="iconName" format="string" />
+        <attr name="iconBg" format="color" />
+    </declare-styleable>
+
+    <!-- 滑动开关 -->
+    <declare-styleable name="SwitchView">
+        <attr name="switchChecked" format="boolean" />
+        <attr name="switchOnColor" format="color" />
+        <attr name="switchOffColor" format="color" />
+    </declare-styleable>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 熄屏显示（AOD）全屏页面（v6.19.40）：纯黑 + 表盘截图 + 兜底数字时钟 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/aod_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000">
+
+    <ImageView
+        android:id="@+id/aod_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/aod_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="#FFB4B4B4"
+        android:textSize="46sp"
+        android:visibility="gone" />
+
+    <!-- v6.19.41：表盘图上叠加的实时时间（截图里的指针是冻结的，分钟级刷新由服务负责）
+         位置放在底部、带半透明底衬，避免和表盘上的数字/指针打架 -->
+    <TextView
+        android:id="@+id/aod_live"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:background="#99000000"
+        android:includeFontPadding="false"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
+        android:textColor="#E6FFFFFF"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</FrameLayout>

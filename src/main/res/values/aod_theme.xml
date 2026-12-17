@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- AOD 页的窗口动画：全部关掉。
+         熄屏进 AOD 的本质是「屏幕由灭转亮」，不该出现系统级的应用/任务切换动画。
+         （旧实现用系统主题，自带 activityOpen/Close 动画，所以能看到切换过场。） -->
+    <style name="AodNoAnimation" parent="@android:style/Animation">
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+    </style>
+
+    <!-- AOD 全屏页主题：不透明纯黑 + 无动画。
+         不透明是关键：窗口一旦显示就是黑的，屏幕亮起时透不出底下的真实表盘（旧实现用
+         Theme.Translucent 半透明窗口，这正是「先闪一下表盘再进 AOD」的根因）。 -->
+    <style name="AodTheme" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowAnimationStyle">@style/AodNoAnimation</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
+</resources>
