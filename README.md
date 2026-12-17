@@ -2,7 +2,7 @@
 
 面向 OPPO Watch 2 的第三方 Android 工具箱。当前以 **OW20W3 / Android 8.1** 为主要研究设备；其他型号和固件兼容性尚需测试。项目**继续开发中，不是归档**。
 
-> [下载历史 APK](https://github.com/LittleNineTails/oppo-watch2-toolbox/releases) · [最近版本说明](docs/releases/README.md) · [当前项目状态](docs/STATUS.md) · [提交问题](https://github.com/LittleNineTails/oppo-watch2-toolbox/issues)
+> [下载历史 APK](https://github.com/LittleNineTails/oppo-watch2-toolbox/releases) · [安装与使用](docs/guides/getting-started.md) · [实现原理](docs/guides/architecture.md) · [开发日志](docs/development-log.md) · [提交问题](https://github.com/LittleNineTails/oppo-watch2-toolbox/issues)
 
 ## 能做什么
 
@@ -32,6 +32,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 `
 ```
 
 调试 APK 输出到 `dist/`。GitHub Actions 的 [Build APK](https://github.com/LittleNineTails/oppo-watch2-toolbox/actions/workflows/build.yml) 已成功验证构建并保存 CI 工件；CI 不持有发布密钥，也不自动把构建包标为稳定版。详细说明见[发布流程](docs/RELEASING.md)。
+
+## 文档导航
+
+- [安装与使用教程](docs/guides/getting-started.md)：安装、设置入口、无线 ADB、亮度与 AOD 的使用路径。
+- [实现原理与代码地图](docs/guides/architecture.md)：功能边界、关键类与历史设计依据。
+- [开发日志导读](docs/development-log.md)：按时间和模块追溯开发过程。
+- [AOD 渲染修复原始记录](docs/CHANGELOG-AOD.md)：实验、回归与已知缺口。
+- [最后一组历史版本说明](docs/releases/README.md)：APK 核验及逐版证据。
 
 ## 参与开发
 
