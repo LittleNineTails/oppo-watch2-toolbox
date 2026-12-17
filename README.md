@@ -4,6 +4,13 @@
 
 > [下载历史 APK](https://github.com/LittleNineTails/oppo-watch2-toolbox/releases) · [安装与使用](docs/guides/getting-started.md) · [实现原理](docs/guides/architecture.md) · [开发日志](docs/development-log.md) · [提交问题](https://github.com/LittleNineTails/oppo-watch2-toolbox/issues)
 
+## 先从这里开始
+
+- **想安装和使用**：阅读[完整使用教程](docs/guides/getting-started.md)，再对照[应用内原始教程](docs/guides/in-app-tutorial.md)。
+- **想理解实现**：阅读[代码地图](docs/guides/architecture.md)和[应用内实现原理](docs/guides/in-app-principles.md)。
+- **想继续开发**：从[开发时间线](docs/development-log.md)、[应用内版本日志](docs/in-app-changelog.md)与[现状/待办](docs/STATUS.md)入手。
+- **想核对历史 APK**：查[最近版本说明](docs/releases/README.md)和[文件哈希清单](docs/release-inventory.csv)。
+
 ## 能做什么
 
 | 模块 | 当前源码入口 | 说明 |
@@ -38,6 +45,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 `
 - [安装与使用教程](docs/guides/getting-started.md)：安装、设置入口、无线 ADB、亮度与 AOD 的使用路径。
 - [实现原理与代码地图](docs/guides/architecture.md)：功能边界、关键类与历史设计依据。
 - [开发日志导读](docs/development-log.md)：按时间和模块追溯开发过程。
+- [应用内逐版日志](docs/in-app-changelog.md)：直接提取应用内记录的版本说明，覆盖其所记载的开发阶段。
+- [应用内使用教程](docs/guides/in-app-tutorial.md)与[应用内实现原理](docs/guides/in-app-principles.md)：保存产品内原始文字，再由上方的新文档校对和解释。
 - [AOD 渲染修复原始记录](docs/CHANGELOG-AOD.md)：实验、回归与已知缺口。
 - [最后一组历史版本说明](docs/releases/README.md)：APK 核验及逐版证据。
 

@@ -1,6 +1,6 @@
 # 开发日志导读
 
-这是对项目原始开发文档的主题索引，不把旧记录改写为当前版本的真机验证结果。详细证据和实验步骤保留在[原始项目文档](README-legacy.md)及[AOD 渲染修复记录](CHANGELOG-AOD.md)。
+本页连接[应用内逐版日志](in-app-changelog.md)、[原始项目文档](README-legacy.md)和[AOD 渲染记录](CHANGELOG-AOD.md)。这是对项目原始开发文档的主题索引，不把旧记录改写为当前版本的真机验证结果。详细证据和实验步骤保留在[原始项目文档](README-legacy.md)及[AOD 渲染修复记录](CHANGELOG-AOD.md)。
 
 ## 时间线
 
