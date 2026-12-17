@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = os.getenv('GITHUB_REPOSITORY', 'LittleNineTails/oppo-watch2-toolbox')
 API = f'https://api.github.com/repos/{REPO}'
 INVENTORY = ROOT / 'docs' / 'release-inventory.csv'
+NOTES_DIR = ROOT / 'docs' / 'releases'
 
 
 def call(session, method, url, **kwargs):
@@ -58,16 +59,20 @@ def main():
         if digest.lower() != row['sha256'].lower() or path.stat().st_size != int(row['bytes']):
             raise RuntimeError(f'Checksum/size mismatch: {filename}')
         tag = f'v{version}'
+        notes_file = NOTES_DIR / f'{version}.md'
+        if not notes_file.is_file():
+            raise RuntimeError(f'Missing version notes: {notes_file}')
+        notes = notes_file.read_text(encoding='utf-8')
         lookup = session.get(f'{API}/releases/tags/{tag}', timeout=30)
         if lookup.status_code == 404:
-            notes = (f'历史 APK 补发：原始文件 {filename}，未经重新签名。\\n\\n'
-                     f'SHA-256: `{digest}`\\n\\n'
-                     '历史版本，尚未在当前环境重新进行真机回归测试；请先备份。')
             release = call(session, 'POST', f'{API}/releases', json={
                 'tag_name': tag, 'target_commitish': 'main', 'name': f'棕榈工具箱 {version}',
-                'body': notes.replace('\\n', '\n'), 'draft': False, 'prerelease': True})
+                'body': notes, 'draft': False, 'prerelease': True})
         elif lookup.ok:
             release = lookup.json()
+            if release.get('body') != notes:
+                release = call(session, 'PATCH', f'{API}/releases/{release["id"]}',
+                               json={'body': notes, 'prerelease': True})
         else:
             raise RuntimeError(f'Release lookup HTTP {lookup.status_code}: {lookup.text[:400]}')
         if any(a['name'] == filename for a in release['assets']):
