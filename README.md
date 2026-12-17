@@ -15,7 +15,7 @@
 
 从 [Releases](https://github.com/LittleNineTails/oppo-watch2-toolbox/releases) 下载 APK。现存历史 APK 的文件名、大小及 SHA-256 见 [版本清单](docs/release-inventory.csv)。历史构建将分批补发；未发布在 Releases 的文件不应视为已验证的稳定版本。
 
-现存最高历史版本为 **6.19.307**。本地源码已重新构建通过，但重建产物使用调试签名，**不能直接覆盖安装历史正式签名 APK**。发布历史版本时使用原有 APK，不重新签名。
+现存最高历史版本为 **6.19.307**。本地源码已重新构建通过。已检查的 6.19.304 / .305 / .307 采用同一调试证书，**不是**本地保存的正式签名证书；不同签名不能覆盖安装。发布历史版本时使用原有 APK，不重新签名。详见[发布流程](docs/RELEASING.md)。
 
 ## 从源码构建
 
@@ -27,7 +27,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 `
   -VersionName "local" -VersionCode 1000
 ```
 
-默认生成调试签名 APK 到 `dist/`。正式签名密钥不会上传仓库。开发者若要发布可覆盖升级的正式 APK，需要自行安全保管原有签名密钥。
+默认生成调试签名 APK 到 `dist/`。仓库不上传任何签名密钥；如需覆盖安装，必须使用与设备已安装版本相同的证书。
 
 ## 开发资料
 
@@ -42,3 +42,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 `
 3. 以真机复测结果为依据修复 AOD、表盘和设备工具问题。
 
 欢迎提交 Issue 和 PR。涉及设备日志、截图或配置时请先移除个人信息和凭据。
+

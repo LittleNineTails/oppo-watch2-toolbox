@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        shell: pwsh
+        run: |
+          $sdk = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { $env:ANDROID_HOME }
+          if (-not $sdk) { throw 'Android SDK not found on runner' }
+          $manager = Join-Path $sdk 'cmdline-tools\latest\bin\sdkmanager.bat'
+          if (-not (Test-Path $manager)) { throw "sdkmanager missing: $manager" }
+          & $manager 'platforms;android-33' 'build-tools;34.0.0'
+          if ($LASTEXITCODE -ne 0) { throw 'sdkmanager failed' }
+      - name: Build debug APK
+        shell: pwsh
+        run: |
+          $sdk = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { $env:ANDROID_HOME }
+          .\build.ps1 -JdkHome $env:JAVA_HOME -SdkRoot $sdk -VersionName 'ci' -VersionCode 1000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NativeSettings-ci-debug
+          path: dist/NativeSettings-ci.apk
